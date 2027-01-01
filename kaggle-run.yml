@@ -1,0 +1,9 @@
+# Khai báo cho bot message-talisman. `sessions` phải khớp experiments/run_plan.json; workflow chặn nếu lệch.
+# Model không gated và RAGTruth (MIT) tải lúc chạy, nên không cần secret nào trong notebook.
+notebook: misread-madeup-ci
+sessions: [1, 2, 3]
+accelerator: gpu
+internet: true
+budget_hours: 9
+setup: ""
+run: bash scripts/run_kaggle.sh {session}

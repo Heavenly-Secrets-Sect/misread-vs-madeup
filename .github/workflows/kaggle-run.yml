@@ -1,0 +1,56 @@
+# Publish một release (hoặc bấm tay) thì gửi round cho bot message-talisman; bot chọn tài khoản Kaggle, đẩy notebook và báo Discord.
+# Tag ci-smoke-<n> dùng kaggle-smoke.yml; tag r<N> hoặc r<N>.<k> dùng kaggle-run.yml và phải khớp round trong run_plan.json.
+# Pre-release chỉ diễn tập (dry_run). Cần secret CI_RUN_SECRET và variable KAGGLE_BOT_URL (đặt ở cấp org).
+name: kaggle-run
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      dry_run: { description: "Chỉ xem kế hoạch chọn tài khoản, không chạy", type: boolean, default: true }
+      smoke: { description: "Dùng kaggle-smoke.yml", type: boolean, default: true }
+permissions:
+  contents: read
+jobs:
+  launch:
+    runs-on: ubuntu-latest
+    env:
+      RELEASE_TAG: ${{ github.event.release.tag_name }}
+      IS_PRERELEASE: ${{ github.event.release.prerelease }}
+      IN_DRY: ${{ inputs.dry_run }}
+      IN_SMOKE: ${{ inputs.smoke }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Chọn manifest, kiểm tra khớp plan và tag
+        run: |
+          set -euo pipefail
+          tag="${RELEASE_TAG:-}"
+          manifest=kaggle-run.yml; plan=experiments/run_plan.json
+          case "$tag" in ci-smoke-*) manifest=kaggle-smoke.yml; plan=experiments/smoke_plan.json;; esac
+          if [ -z "$tag" ] && [ "${IN_SMOKE:-false}" = "true" ]; then manifest=kaggle-smoke.yml; plan=experiments/smoke_plan.json; fi
+          want=$(jq -c '[.sessions[].session]' "$plan"); got=$(yq -o=json -I=0 '.sessions' "$manifest"); round=$(jq -r .round "$plan")
+          echo "$manifest sessions $got; $plan round $round sessions $want"
+          [ "$want" = "$got" ] || { echo "::error::sessions trong $manifest ($got) lệch $plan ($want)"; exit 1; }
+          case "$tag" in
+            ""|ci-smoke-*) ;;
+            *) [ "${tag%%.*}" = "$round" ] || { echo "::error::tag '$tag' không khớp round '$round'"; exit 1; };;
+          esac
+          echo "MANIFEST=$manifest" >> "$GITHUB_ENV"
+      - name: Gọi bot
+        env:
+          CI_RUN_SECRET: ${{ secrets.CI_RUN_SECRET }}
+          BOT_URL: ${{ vars.KAGGLE_BOT_URL }}
+        run: |
+          set -euo pipefail
+          : "${CI_RUN_SECRET:?secret CI_RUN_SECRET chưa có}"; : "${BOT_URL:?variable KAGGLE_BOT_URL chưa có}"
+          dry=false
+          if [ "${IN_DRY:-false}" = "true" ] || [ "${IS_PRERELEASE:-false}" = "true" ]; then dry=true; echo "::warning::diễn tập, không có session nào được đẩy"; fi
+          tag=${RELEASE_TAG:-$(git rev-parse --short HEAD)}
+          body=$(yq -o=json "$MANIFEST" | jq -c --arg repo "$GITHUB_REPOSITORY" --arg sha "$GITHUB_SHA" --arg tag "$tag" --argjson dry "$dry" '{repo:$repo, sha:$sha, tag:$tag, manifest:., dry_run:$dry}')
+          ts=$(date +%s)000
+          sig=$(printf '%s.%s' "$ts" "$body" | openssl dgst -sha256 -hmac "$CI_RUN_SECRET" -hex | sed 's/^.* //')
+          curl -sS --fail-with-body -X POST "$BOT_URL/ci/kaggle-run" -H "content-type: application/json" -H "x-ci-timestamp: $ts" -H "x-ci-signature: sha256=$sig" --data-binary "$body" | tee response.json | jq .
+          jq -e '.ok == true' response.json > /dev/null
+          if [ "$dry" = "false" ] && jq -e '((.already // []) | length > 0) and (((.registered // []) + (.launched // []) + (.queued // [])) | length == 0)' response.json > /dev/null; then
+            echo "::error::bot không đăng ký gì mới: round của commit này đã có. Mỗi release cần một commit mới."; exit 1
+          fi

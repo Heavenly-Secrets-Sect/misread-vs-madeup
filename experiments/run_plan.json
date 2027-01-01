@@ -1,0 +1,43 @@
+{
+ "round": "r1",
+ "sessions": [
+  {
+   "session": 1,
+   "jobs": [
+    {
+     "type": "generate",
+     "name": "gen_qwen3",
+     "per_level": 120,
+     "batch": 8,
+     "model": "Qwen/Qwen3-8B",
+     "revision": "b968826d9c46dd6066d109eabc6255188de91218"
+    }
+   ]
+  },
+  {
+   "session": 2,
+   "jobs": [
+    {
+     "type": "generate",
+     "name": "gen_olmo3",
+     "per_level": 120,
+     "batch": 8,
+     "model": "allenai/Olmo-3-7B-Instruct",
+     "revision": "6e5971d9eba42665f5bd5a0fcf047f299ce1dccc"
+    }
+   ]
+  },
+  {
+   "session": 3,
+   "jobs": [
+    {
+     "type": "replay",
+     "name": "replay_mistral",
+     "model": "mistralai/Mistral-7B-Instruct-v0.1",
+     "revision": "b1e7b9fc50d01ccbe4a30510386aba6f6adb1806",
+     "rag_model": "mistral-7B-instruct"
+    }
+   ]
+  }
+ ]
+}

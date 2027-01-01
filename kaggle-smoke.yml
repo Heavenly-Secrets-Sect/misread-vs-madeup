@@ -1,0 +1,8 @@
+# Dùng khi tag bắt đầu bằng ci-smoke-: một session ngắn để kiểm code, tốc độ và phiên bản Mistral.
+notebook: misread-madeup-ci
+sessions: [1]
+accelerator: gpu
+internet: true
+budget_hours: 1.5
+setup: ""
+run: bash scripts/run_kaggle.sh {session} experiments/smoke_plan.json
