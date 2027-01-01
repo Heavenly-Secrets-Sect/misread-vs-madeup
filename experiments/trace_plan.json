@@ -1,0 +1,17 @@
+{
+ "round": "r2",
+ "sessions": [
+  {
+   "session": 1,
+   "jobs": [
+    {
+     "type": "trace",
+     "name": "trace",
+     "model": "mistralai/Mistral-7B-Instruct-v0.1",
+     "revision": "b1e7b9fc50d01ccbe4a30510386aba6f6adb1806",
+     "rag_model": "mistral-7B-instruct"
+    }
+   ]
+  }
+ ]
+}

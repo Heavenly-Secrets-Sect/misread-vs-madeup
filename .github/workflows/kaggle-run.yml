@@ -1,5 +1,5 @@
 # Publish một release (hoặc bấm tay) thì gửi round cho bot message-talisman; bot chọn tài khoản Kaggle, đẩy notebook và báo Discord.
-# Tag ci-smoke-<n> dùng kaggle-smoke.yml; tag r<N> hoặc r<N>.<k> dùng kaggle-run.yml và phải khớp round trong run_plan.json.
+# Tag ci-smoke-<n> dùng kaggle-smoke.yml; r2 dùng kaggle-trace.yml; tag r<N> khác hoặc r<N>.<k> dùng kaggle-run.yml và phải khớp round trong run_plan.json.
 # Pre-release chỉ diễn tập (dry_run). Cần secret CI_RUN_SECRET và variable KAGGLE_BOT_URL (đặt ở cấp org).
 name: kaggle-run
 on:
@@ -26,7 +26,10 @@ jobs:
           set -euo pipefail
           tag="${RELEASE_TAG:-}"
           manifest=kaggle-run.yml; plan=experiments/run_plan.json
-          case "$tag" in ci-smoke-*) manifest=kaggle-smoke.yml; plan=experiments/smoke_plan.json;; esac
+          case "$tag" in
+            ci-smoke-*) manifest=kaggle-smoke.yml; plan=experiments/smoke_plan.json;;
+            r2|r2.*) manifest=kaggle-trace.yml; plan=experiments/trace_plan.json;;
+          esac
           if [ -z "$tag" ] && [ "${IN_SMOKE:-false}" = "true" ]; then manifest=kaggle-smoke.yml; plan=experiments/smoke_plan.json; fi
           want=$(jq -c '[.sessions[].session]' "$plan"); got=$(yq -o=json -I=0 '.sessions' "$manifest"); round=$(jq -r .round "$plan")
           echo "$manifest sessions $got; $plan round $round sessions $want"

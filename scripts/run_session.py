@@ -8,9 +8,9 @@ import time
 import traceback
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src"))
-from mvm import generate, replay, runio  # noqa: E402
+from mvm import generate, replay, runio, trace  # noqa: E402
 
-RUN = {"generate": generate.run, "replay": replay.run, "version_check": replay.version_check}
+RUN = {"generate": generate.run, "replay": replay.run, "version_check": replay.version_check, "trace": trace.run}
 
 
 def main():

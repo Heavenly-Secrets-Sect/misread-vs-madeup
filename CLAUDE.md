@@ -1,6 +1,6 @@
 # misread-vs-madeup
 
-Pilot đo nguyên nhân của lỗi viết sai và lỗi bịa thêm khi LLM trả lời theo tài liệu. Đọc `PREREG.md` trước.
+Pilot đo nguyên nhân của lỗi viết sai và lỗi bịa thêm khi LLM trả lời theo tài liệu. Đọc `PREREG.md` (r1) và `PREREG-r2.md` (r2, đo bên trong model) trước.
 
 ## Lệnh
 - Test: `.venv/bin/python -m pytest -q`
